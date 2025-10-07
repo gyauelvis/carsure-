@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model waitlist {
+  id         BigInt   @id @default(autoincrement())
+  created_at DateTime @default(now())
+  name       String   @default("")
+  email      String   @default("")
+  advice     String?  @default("")
+
+  @@index([email], map: "idx_waitlist_email")
+  @@map("waitlist")
+}
+
+model VehicleOwner {
+  id                  String             @id @unique @default(uuid()) @db.Uuid
+  name                String
+  date_of_birth       DateTime
+  gender              String
+  nationality         String
+  id_type             String
+  national_id         String
+  drivers_license     String?
+  phone               String
+  email               String?
+  residential_address Json
+  occupation          String?
+  created_at          DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
+  ownership_history   OwnershipHistory[]
+  Vehicle             Vehicle[]
+  dvla_inspections    DVLAInspection[]
+  TheftReport         TheftReport[]
+
+  @@index([national_id])
+  @@index([phone])
+  @@index([email])
+}
+
+model Vehicle {
+  vin                 String             @id @unique
+  make                String
+  model               String
+  year                Int
+  color               String
+  engine_type         String
+  fuel_type           String
+  trim                String?
+  body_class          String
+  engine_cylinders    String?
+  engine_hp           String?
+  displacement_l      String?
+  transmission_style  String?
+  transmission_speeds String?
+  airbag_loc          String?
+  plant_country       String?
+  license_plate       String?            @unique
+  status              String?
+  owner_id            String?            @db.Uuid
+  created_at          DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
+  import_records      ImportRecord?
+  ownership_history   OwnershipHistory[]
+  current_owner_id    VehicleOwner?      @relation(fields: [owner_id], references: [id])
+  ccvr_id             String             @unique
+  dvla_inspections    DVLAInspection[]
+  TheftReport         TheftReport[]
+
+  @@unique([vin, license_plate])
+  @@index([vin], map: "vin_idx")
+  @@index([license_plate])
+  @@index([owner_id])
+  @@index([status])
+}
+
+model OwnershipHistory {
+  id                   String       @id @unique @default(uuid()) @db.Uuid
+  owner_id             String       @unique @db.Uuid
+  vehicle_vin          String
+  ownership_start_date DateTime
+  ownership_end_date   DateTime?
+  owner                VehicleOwner @relation(fields: [owner_id], references: [id])
+  vehicle              Vehicle      @relation(fields: [vehicle_vin], references: [vin])
+
+  @@index([owner_id])
+  @@index([vehicle_vin])
+  @@index([ownership_start_date])
+}
+
+model ImportRecord {
+  id               String   @id @unique @default(uuid()) @db.Uuid
+  vehicle_vin      String   @unique
+  importer_name    String
+  importer_contact String
+  importer_email   String
+  import_port      String
+  odometerReading  Int
+  imageUrl         String[]
+  import_date      DateTime
+  officer_id       String?  @db.Uuid
+  clearance_status String
+  remarks          String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+  vehicle          Vehicle  @relation(fields: [vehicle_vin], references: [vin])
+
+  @@index([import_date])
+  @@index([clearance_status])
+}
+
+model DVLAInspection {
+  id                  String        @id @default(uuid()) @db.Uuid
+  vin                 String
+  owner_id            String?       @db.Uuid
+  inspection_date     DateTime
+  odometer_reading_km Int?
+  body_condition      String?
+  tyres_condition     String?
+  lights_functioning  Boolean?
+  horn_working        Boolean?
+  brakes_check        Boolean?
+  emission_result     String?
+  modifications       String?
+  inspection_status   String?
+  inspection_notes    String?
+  inspection_location String
+  created_at          DateTime      @default(now())
+  updated_at          DateTime      @updatedAt
+  vehicle             Vehicle       @relation(fields: [vin], references: [vin])
+  owner               VehicleOwner? @relation(fields: [owner_id], references: [id])
+
+  @@index([vin])
+  @@index([inspection_date])
+  @@index([inspection_status])
+}
+
+enum TheftStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  FLAGGED_REVIEW
+  RESOLVED
+  REPORTED
+}
+
+model TheftReport {
+  id                  String      @id @unique @default(uuid()) @db.Uuid
+  vehicleID           String?
+  ownerID             String?     @db.Uuid
+  vehiclelicensePlate String?
+  relationship        String
+  description         String
+  email               String?
+  phone               String?
+  status              TheftStatus @default(PENDING)
+  submittedAt         DateTime    @default(now())
+  confirmedAt         DateTime?
+  expiresAt           DateTime?
+  confirmedByOwner    Boolean?
+  vehicleImage        String[]
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  owner   VehicleOwner? @relation(fields: [ownerID], references: [id], onDelete: SetNull)
+  vehicle Vehicle?      @relation(fields: [vehicleID], references: [vin], onDelete: SetNull)
+
+  @@index([vehicleID])
+  @@index([vehiclelicensePlate])
+  @@index([id])
+}

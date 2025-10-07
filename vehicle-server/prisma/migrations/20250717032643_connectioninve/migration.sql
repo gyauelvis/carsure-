@@ -1,0 +1,2 @@
+-- AddForeignKey
+ALTER TABLE "DVLAInspection" ADD CONSTRAINT "DVLAInspection_vin_fkey" FOREIGN KEY ("vin") REFERENCES "Vehicle"("vin") ON DELETE RESTRICT ON UPDATE CASCADE;

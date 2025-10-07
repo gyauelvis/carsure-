@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+enum TransferStatus {
+  INITIATED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum TransferType {
+  SALE
+  GIFT
+  INHERITANCE
+  BUSINESS_TRANSFER
+  INSURANCE_CLAIM
+  AUCTION
+}
+
+model OwnershipTransferRequest {
+  id                     String         @id @default(uuid())
+  vin                    String
+  currentOwnerNationalId String
+  transferType           TransferType
+  transferReason         String
+  transferDate           DateTime       @default(now())
+  status                 TransferStatus @default(INITIATED)
+
+  currentOwnerName  String
+  currentOwnerPhone String
+  currentOwnerEmail String?
+
+  newOwnerName               String
+  newOwnerPhone              String
+  newOwnerEmail              String?
+  newOwnerAddress            Json
+  newOwnerOccupation         String?
+  newOwnerDateOfBirth        DateTime?
+  newOwnerGender             String?
+  newOwnerNationality        String?
+  newOwnerIdType             String?
+  newOwnerDriversLicense     String?
+  newOwnerResidentialAddress Json?
+  newOwnerNationalId         String
+
+  processedBy     String?
+  processedAt     DateTime?
+  rejectionReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  approvals TransferApproval[]
+
+  @@index([vin])
+  @@index([currentOwnerNationalId])
+  @@index([newOwnerNationalId])
+  @@index([status])
+  @@index([transferDate])
+}
+
+model TransferApproval {
+  id                String                   @id @default(uuid())
+  transferRequestId String
+  transferRequest   OwnershipTransferRequest @relation(fields: [transferRequestId], references: [id])
+  approverRole      String
+  approverId        String
+  approverName      String
+  approvalStatus    String
+  approvalDate      DateTime?
+  comments          String?
+  documentsChecked  String[]
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  @@index([transferRequestId])
+  @@index([approvalStatus])
+}

@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+enum ServiceCategory {
+  Routine
+  Repair
+  Emergency
+  Upgrade
+}
+
+enum ServiceCenterStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+model ServiceCenter {
+  id                         String              @id @default(uuid())
+  businessName               String
+  businessRegistrationNumber String              @unique
+  email                      String
+  phone                      String
+  region                     String
+  city                       String
+  address                    String
+  gpsCoordinates             String?
+  ownerName                  String
+  ghanaCardNumber            String
+  services                   String[]
+  licenseDocument            String?
+  preferredUsername          String              @unique
+  portalEmail                String              @unique
+  termsAccepted              Boolean             @default(false)
+  status                     ServiceCenterStatus @default(PENDING)
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+  serviceRecords             ServiceRecord[]
+
+  @@index([businessRegistrationNumber])
+  @@index([email])
+  @@index([status])
+}
+
+model ServiceRecord {
+  id              String           @id @default(uuid())
+  vin             String
+  serviceCenterId String
+  serviceCenter   ServiceCenter    @relation(fields: [serviceCenterId], references: [id])
+  dateOfService   DateTime
+  category        ServiceCategory?
+  serviceTypes    String[]
+  checklistItems  String[]
+  diagnosticCodes String[]
+  partsReplaced   String[]
+  odometerReading String
+  mechanicName    String
+  imageURL        String[]
+  remarks         String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([vin])
+  @@index([dateOfService])
+  @@index([category])
+}
